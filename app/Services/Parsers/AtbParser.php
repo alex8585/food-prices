@@ -10,9 +10,6 @@ class AtbParser implements ProviderParser
     private const BASE_URL = 'https://www.atbmarket.com';
     private const SEE_ALL_TEXT = 'Дивитись всі товари';
 
-
-
-
     public function categoriesUrl(): string
     {
         // The menu is part of the shared layout, so any catalog page contains it
@@ -112,6 +109,7 @@ class AtbParser implements ProviderParser
 
         return $slug !== '' && ! str_contains($slug, '/') ? $slug : null;
     }
+
     public function catalogUrl(string $categorySlug): string
     {
         return self::BASE_URL . '/catalog/' . $categorySlug;
@@ -127,6 +125,30 @@ class AtbParser implements ProviderParser
             $items,
             fn(array $item) => $item['external_id'] !== null && $item['price'] !== null
         ));
+    }
+
+    /**
+     * Parse a single product page (e.g. /product/pecivo-155-g-...).
+     * Returns the same item shape as parsePage(), or null if the page has no id or price.
+     */
+    public function parseProduct(string $html): ?array
+    {
+        $page = new Crawler($html);
+        $cart = $page->filter('.js-product-container .b-addToCart')->first();
+        $title = $page->filter('h1.product-page__title')->first();
+        $unit = $page->filter('.product-about__price .product-price__unit')->first();
+
+        $item = [
+            'external_id' => $this->attr($cart, 'data-itemid'),
+            'name' => $title->count() ? trim($title->text()) : null,
+            'url' => $this->attr($page->filter('.js-copy-link-item')->first(), 'data-url'),
+            'image_url' => $this->attr($page->filter('.cardproduct-tabs__item img')->first(), 'src'),
+            'brand' => $this->attr($cart, 'data-brand'),
+            'unit' => $unit->count() ? trim($unit->text()) : null,
+            ...$this->parseProductPrices($page, $cart),
+        ];
+
+        return $item['external_id'] !== null && $item['price'] !== null ? $item : null;
     }
 
     private function parseItem(Crawler $node): array
@@ -159,6 +181,32 @@ class AtbParser implements ProviderParser
             $isSale = str_contains((string) $block->attr('class'), 'product-price--sale');
         }
 
+        return $this->resolvePrices($values, $isSale, $cart, $node);
+    }
+
+    /**
+     * On a product page the <data value=""> attributes are empty,
+     * so the numbers are read from the visible text of the price spans.
+     */
+    private function parseProductPrices(Crawler $page, Crawler $cart): array
+    {
+        $block = $page->filter('.product-about__price')->first();
+        $values = [];
+        $isSale = false;
+
+        if ($block->count()) {
+            $values = array_values(array_filter(
+                $block->filter('data > span')->each(fn(Crawler $span) => $this->toFloat($span->text())),
+                fn(?float $value) => $value !== null
+            ));
+            $isSale = str_contains((string) $block->attr('class'), 'product-price--sale');
+        }
+
+        return $this->resolvePrices($values, $isSale, $cart, $page);
+    }
+
+    private function resolvePrices(array $values, bool $isSale, Crawler $cart, Crawler $scope): array
+    {
         $price = null;
         $oldPrice = null;
 
@@ -177,8 +225,15 @@ class AtbParser implements ProviderParser
         return [
             'price' => $price,
             'old_price' => $oldPrice,
-            'discount_percent' => $this->discountPercent($node, $price, $oldPrice),
+            'discount_percent' => $this->discountPercent($scope, $price, $oldPrice),
         ];
+    }
+
+    private function toFloat(string $text): ?float
+    {
+        $clean = str_replace(',', '.', preg_replace('/[^\d.,]/', '', $text));
+
+        return is_numeric($clean) ? (float) $clean : null;
     }
 
     private function discountPercent(Crawler $node, ?float $price, ?float $oldPrice): ?int

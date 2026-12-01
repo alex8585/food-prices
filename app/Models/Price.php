@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Price extends Model
 {
-    protected $fillable = ['product_id', 'price', 'old_price', 'discount_percent', 'recorded_on'];
+    protected $fillable = ['provider_id', 'product_id', 'price', 'old_price', 'discount_percent', 'recorded_on'];
 
     protected function casts(): array
     {
