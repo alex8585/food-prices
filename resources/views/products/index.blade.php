@@ -11,6 +11,20 @@
         @endif
     </p>
 
+    <div class="category-filters">
+        <a href="{{ request()->fullUrlWithQuery(['category' => 'pecivo-praniki', 'page' => null]) }}"
+        class="category-filter {{ $categoryFilter === 'pecivo-praniki' ? 'active' : '' }}">
+            Печенье
+        </a>
+
+        <a href="{{ request()->fullUrlWithQuery(['category' => 'comparison', 'page' => null]) }}"
+        class="category-filter {{ $categoryFilter === 'comparison' ? 'active' : '' }}">
+            Сравнительная
+        </a>
+    </div>
+
+
+
     <div class="table-wrap">
         <table>
             <thead>

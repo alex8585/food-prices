@@ -1,6 +1,5 @@
 <?php
 
-// app/Console/Commands/ParsePrices.php
 namespace App\Console\Commands;
 
 use App\Contracts\ProviderParser;
@@ -56,8 +55,21 @@ class ParsePrices extends Command
             return self::FAILURE;
         }
 
-        $count = $this->parseCategory($provider, $category, $parser, $importer);
-        $this->info("{$category->slug}: {$count} items");
+        $stats = $this->parseCategory($provider, $category, $parser, $importer);
+
+        $total = $stats['inserted'] + $stats['updated'];
+
+        $this->newLine();
+        $this->components->info("Price import completed: {$category->slug}");
+
+        $this->table(
+            ['Operation', 'Records'],
+            [
+                ['INSERT (new prices)', $stats['inserted']],
+                ['UPDATE (changed prices)', $stats['updated']],
+                ['TOTAL', $total],
+            ]
+        );
 
         return self::SUCCESS;
     }
@@ -67,9 +79,13 @@ class ParsePrices extends Command
         Category $category,
         ProviderParser $parser,
         PriceImporter $importer
-    ): int {
+    ): array {
         $seen = [];
-        $total = 0;
+
+        $stats = [
+            'inserted' => 0,
+            'updated' => 0,
+        ];
 
         for ($page = 1; $page <= (int) $this->option('max-pages'); $page++) {
             $response = Http::withHeaders(config('providers.http.headers'))
@@ -96,10 +112,14 @@ class ParsePrices extends Command
                 $seen[$item['external_id']] = true;
             }
 
-            $total += $importer->import($provider, $category, $fresh);
+            $result = $importer->import($provider, $category, $fresh);
+
+            $stats['inserted'] += $result['created'];
+            $stats['updated'] += $result['updated'];
+
             sleep((int) $this->option('delay'));
         }
 
-        return $total;
+        return $stats;
     }
 }

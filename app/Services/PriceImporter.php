@@ -26,7 +26,7 @@ class PriceImporter
             &$updated
         ) {
             foreach ($items as $item) {
-                $product = Product::updateOrCreate(
+                Product::updateOrCreate(
                     [
                         'provider_id' => $provider->id,
                         'external_id' => $item['external_id'],
@@ -41,22 +41,27 @@ class PriceImporter
                     ]
                 );
 
-                $price = Price::updateOrCreate(
-                    [
-                        'product_id' => $product->id,
-                        'provider_id' => $provider->id,
-                        'recorded_on' => $today,
-                    ],
-                    [
-                        'price' => $item['price'],
-                        'old_price' => $item['old_price'],
-                        'discount_percent' => $item['discount_percent'],
-                    ]
-                );
+                $price = Price::firstOrNew([
+                    'product_id' => Product::where('provider_id', $provider->id)
+                        ->where('external_id', $item['external_id'])
+                        ->value('id'),
+                    'provider_id' => $provider->id,
+                    'recorded_on' => $today,
+                ]);
 
-                if ($price->wasRecentlyCreated) {
+                $isNew = ! $price->exists;
+
+                $price->fill([
+                    'price' => $item['price'],
+                    'old_price' => $item['old_price'],
+                    'discount_percent' => $item['discount_percent'],
+                ]);
+
+                if ($isNew) {
+                    $price->save();
                     $created++;
-                } else {
+                } elseif ($price->isDirty()) {
+                    $price->save();
                     $updated++;
                 }
             }
