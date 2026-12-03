@@ -15,6 +15,8 @@ class ParseSilpoPrices extends Command
 
     protected $description = 'Parse and save Silpo prices for comparison products';
 
+    protected $base_url = 'https://sf-ecom-api.silpo.ua/v1/uk/branches/00000000-0000-0000-0000-000000000000/products/';
+
     public function handle(SilpoParser $parser): int
     {
         $providerId = 2;
@@ -35,17 +37,19 @@ class ParseSilpoPrices extends Command
 
         foreach ($products as $product) {
             try {
+                $url = $this->base_url . ltrim($product->silpo_url, '/');
+
                 $response = Http::withHeaders(
                     config('providers.http.headers', [])
                 )
                     ->acceptJson()
                     ->timeout(20)
                     ->retry(2, 1000)
-                    ->get($product->silpo_url);
+                    ->get($url);
 
                 if (! $response->successful()) {
                     $this->warn(
-                        "HTTP {$response->status()}: {$product->silpo_url}"
+                        "HTTP {$response->status()}: {$url}"
                     );
 
                     $failed++;
@@ -99,7 +103,6 @@ class ParseSilpoPrices extends Command
                 $failed++;
             }
 
-            // Avoid sending requests too quickly.
             usleep(300000);
         }
 
