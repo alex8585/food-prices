@@ -31,13 +31,28 @@
                 @endif
             </dl>
 
-            @if ($product->url)
-                <a class="button" href="{{ $product->url }}" target="_blank" rel="noopener">Открыть в магазине</a>
-            @endif
-        </div>
+        </di<div class="product-buttons">
+    @if ($product->url)
+        <a class="button"
+           href="{{ $product->url }}"
+           target="_blank"
+           rel="noopener">
+            Открыть в магазине АТБ
+        </a>
+    @endif
+
+    @if ($product->silpo_url)
+        <a class="button"
+           href="https://silpo.ua/product/{{ $product->silpo_url }}"
+           target="_blank"
+           rel="noopener">
+            Открыть в магазине Сильпо
+        </a>
+    @endif
+</div>v>
     </div>
 
-    <h2>История цен</h2>
+    <h2>История цен АТБ</h2>
 
     <div class="table-wrap">
         <table>
@@ -80,7 +95,7 @@
 
 
 @if ($product->silpo_url)
-    <h2>История цен — Silpo</h2>
+    <h2>История цен Silpo</h2>
 
     <div class="table-wrap">
         <table>

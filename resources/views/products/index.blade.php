@@ -89,7 +89,7 @@
     <script>
         document.querySelectorAll('tr.row-link').forEach(function (row) {
             row.addEventListener('click', function () {
-                window.location.href = row.dataset.href;
+                window.open(row.dataset.href, '_blank');
             });
         });
     </script>
