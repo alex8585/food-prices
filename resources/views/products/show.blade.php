@@ -31,114 +31,35 @@
                 @endif
             </dl>
 
-        </di<div class="product-buttons">
-    @if ($product->url)
-        <a class="button"
-           href="{{ $product->url }}"
-           target="_blank"
-           rel="noopener">
-            Открыть в магазине АТБ
-        </a>
+            <div class="product-buttons">
+                @if ($product->url)
+                    <a class="button" href="{{ $product->url }}" target="_blank" rel="noopener">
+                        Открыть в магазине АТБ
+                    </a>
+                @endif
+
+                @if ($product->silpo_url)
+                    <a class="button" href="https://silpo.ua/product/{{ $product->silpo_url }}" target="_blank" rel="noopener">
+                        Открыть в магазине Сильпо
+                    </a>
+                @endif
+
+                @if ($product->tavriav_url)
+                    <a class="button" href="https://www.tavriav.ua/p/{{ $product->tavriav_url }}" target="_blank" rel="noopener">
+                        Открыть в магазине Таврия
+                    </a>
+                @endif
+            </div>
+        </div>
+    </div>
+
+    @include('products._price-history', ['title' => 'История цен АТБ', 'prices' => $prices])
+
+    @if ($silpoPrices->isNotEmpty())
+        @include('products._price-history', ['title' => 'История цен Silpo', 'prices' => $silpoPrices])
     @endif
 
-    @if ($product->silpo_url)
-        <a class="button"
-           href="https://silpo.ua/product/{{ $product->silpo_url }}"
-           target="_blank"
-           rel="noopener">
-            Открыть в магазине Сильпо
-        </a>
+    @if ($tavriaPrices->isNotEmpty())
+        @include('products._price-history', ['title' => 'История цен Таврия', 'prices' => $tavriaPrices])
     @endif
-</div>v>
-    </div>
-
-    <h2>История цен АТБ</h2>
-
-    <div class="table-wrap">
-        <table>
-            <thead>
-            <tr>
-                <th>Дата</th>
-                <th>Цена</th>
-                <th>Цена без скидки</th>
-                <th>Скидка</th>
-            </tr>
-            </thead>
-            <tbody>
-            @forelse ($prices as $price)
-                <tr>
-                    <td>{{ $price->recorded_on->format('d.m.Y') }}</td>
-                    <td class="price">{{ number_format((float) $price->price, 2, ',', ' ') }} грн</td>
-                    <td>
-                        @if ($price->old_price)
-                            <span class="old-price">{{ number_format((float) $price->old_price, 2, ',', ' ') }} грн</span>
-                        @else
-                            <span class="muted">—</span>
-                        @endif
-                    </td>
-                    <td>
-                        @if ($price->discount_percent)
-                            <span class="badge">−{{ $price->discount_percent }}%</span>
-                        @else
-                            <span class="muted">—</span>
-                        @endif
-                    </td>
-                </tr>
-            @empty
-                <tr>
-                    <td colspan="4" class="muted">Цен пока нет.</td>
-                </tr>
-            @endforelse
-            </tbody>
-        </table>
-    </div>
-
-
-@if ($product->silpo_url)
-    <h2>История цен Silpo</h2>
-
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>Дата</th>
-                    <th>Цена</th>
-                    <th>Цена без скидки</th>
-                    <th>Скидка</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($silpoPrices as $price)
-                    <tr>
-                        <td>{{ $price->recorded_on->format('d.m.Y') }}</td>
-                        <td class="price">
-                            {{ number_format((float) $price->price, 2, ',', ' ') }} грн
-                        </td>
-                        <td>
-                            @if ($price->old_price)
-                                <span class="old-price">
-                                    {{ number_format((float) $price->old_price, 2, ',', ' ') }} грн
-                                </span>
-                            @else
-                                <span class="muted">—</span>
-                            @endif
-                        </td>
-                        <td>
-                            @if ($price->discount_percent)
-                                <span class="badge">−{{ $price->discount_percent }}%</span>
-                            @else
-                                <span class="muted">—</span>
-                            @endif
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="4" class="muted">Цен пока нет.</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-@endif
-
 @endsection

@@ -12,6 +12,11 @@ class ProductController extends Controller
     /**
      * Allowed sort keys mapped to the aggregate columns they sort by.
      */
+
+    private const ATB = 1;
+    private const SILPO = 2;
+    private const TAVRIA = 3;
+
     private const SORTS = [
         'price'    => 'latest_price_price',
         'discount' => 'latest_price_discount_percent',
@@ -72,27 +77,19 @@ class ProductController extends Controller
 
     public function show(Product $product): View
     {
-        $product->load([
-            'provider',
-            'category',
-            'prices' => fn($query) => $query
-                ->where('provider_id', 1)
-                ->orderByDesc('recorded_on'),
-        ]);
+        $product->load(['provider', 'category']);
 
-        $silpoPrices = collect();
-
-        if ($product->silpo_url) {
-            $silpoPrices = Price::where('product_id', $product->id)
-                ->where('provider_id', 2)
-                ->orderByDesc('recorded_on')
-                ->get();
-        }
+        $pricesByProvider = Price::where('product_id', $product->id)
+            ->whereIn('provider_id', [self::ATB, self::SILPO, self::TAVRIA])
+            ->orderByDesc('recorded_on')
+            ->get()
+            ->groupBy('provider_id');
 
         return view('products.show', [
-            'product'     => $product,
-            'prices'      => $product->prices,
-            'silpoPrices' => $silpoPrices,
+            'product'      => $product,
+            'prices'       => $pricesByProvider->get(self::ATB, collect()),
+            'silpoPrices'  => $pricesByProvider->get(self::SILPO, collect()),
+            'tavriaPrices' => $pricesByProvider->get(self::TAVRIA, collect()),
         ]);
     }
 }

@@ -32,6 +32,11 @@ class ParseAllPrices extends Command
                 'command' => 'silpo:parse-prices',
                 'arguments' => [],
             ],
+            [
+                'name' => 'TavriaV prices',
+                'command' => 'tavria:parse-prices',
+                'arguments' => [],
+            ],
         ];
 
         $this->components->info('Starting all price parsers');
