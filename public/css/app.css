@@ -312,3 +312,63 @@ a.page-link:hover {
     font-weight: 600;
 }
 
+.store-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(280px, 1fr));
+    gap: 0;
+    margin-top: 24px;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+}
+
+.store-card {
+    display: flex;
+    min-width: 280px;
+    min-height: 280px;
+    flex-direction: column;
+    padding: 24px;
+    border: 0;
+    background: var(--surface);
+}
+
+.store-card + .store-card {
+    border-left: 1px solid var(--border);
+}
+
+.store-card h2 {
+    margin: 0 0 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.store-current-price {
+    margin-bottom: 12px;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -.03em;
+}
+
+.store-old-price {
+    min-height: 25px;
+    color: var(--muted);
+}
+
+.store-old-price .badge {
+    margin-left: 5px;
+}
+
+.history-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-weight: 600;
+}
+

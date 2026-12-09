@@ -22,8 +22,8 @@
                 <dt>Категория</dt>
                 <dd>{{ $product->category?->name ?? '—' }}</dd>
 
-                @if ($prices->isNotEmpty())
-                    @php($latest = $prices->first())
+                @if ($stores->first()['latest'])
+                    @php($latest = $stores->first()['latest'])
                     <dt>Текущая цена</dt>
                     <dd class="price">
                         {{ number_format((float) $latest->price, 2, ',', ' ') }} грн{{ $product->unit }}
@@ -53,13 +53,35 @@
         </div>
     </div>
 
-    @include('products._price-history', ['title' => 'История цен АТБ', 'prices' => $prices])
+    <section class="store-cards" aria-label="Цены в магазинах">
+        @foreach ($stores as $store)
+            @php($latest = $store['latest'])
+            <article class="store-card">
+                <h2>{{ $store['name'] }}</h2>
 
-    @if ($silpoPrices->isNotEmpty())
-        @include('products._price-history', ['title' => 'История цен Silpo', 'prices' => $silpoPrices])
-    @endif
+                <div class="store-current-price">
+                    @if ($latest)
+                        {{ number_format((float) $latest->price, 2, ',', ' ') }} грн{{ $product->unit }}
+                    @else
+                        <span class="muted">Нет цены</span>
+                    @endif
+                </div>
 
-    @if ($tavriaPrices->isNotEmpty())
-        @include('products._price-history', ['title' => 'История цен Таврия', 'prices' => $tavriaPrices])
-    @endif
+                <div class="store-old-price">
+                    @if ($latest?->old_price)
+                        <span class="old-price">{{ number_format((float) $latest->old_price, 2, ',', ' ') }} грн</span>
+                        @if ($latest->discount_percent)
+                            <span class="badge">(−{{ $latest->discount_percent }}%)</span>
+                        @endif
+                    @else
+                        <span class="muted">Без скидки</span>
+                    @endif
+                </div>
+
+                <a class="history-link" href="{{ route('products.history', [$product, $store['slug']]) }}" target="_blank" rel="noopener">
+                    История цен <span aria-hidden="true">→</span>
+                </a>
+            </article>
+        @endforeach
+    </section>
 @endsection

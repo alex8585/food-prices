@@ -1,0 +1,9 @@
+[Unit]
+Description=Run all food price parsers
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/alex32/new_data/projects/food_prices_app
+ExecStart=/bin/bash /home/alex32/new_data/projects/food_prices_app/run_price_parsers.sh

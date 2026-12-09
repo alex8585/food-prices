@@ -3,9 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Models\Provider;
+use App\Models\Price;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use App\Models\Price;
 
 class ProductController extends Controller
 {
@@ -13,9 +14,7 @@ class ProductController extends Controller
      * Allowed sort keys mapped to the aggregate columns they sort by.
      */
 
-    private const ATB = 1;
-    private const SILPO = 2;
-    private const TAVRIA = 3;
+    private const PRICE_PROVIDERS = ['atb', 'silpo', 'tavriav'];
 
     private const SORTS = [
         'price'    => 'latest_price_price',
@@ -79,17 +78,69 @@ class ProductController extends Controller
     {
         $product->load(['provider', 'category']);
 
-        $pricesByProvider = Price::where('product_id', $product->id)
-            ->whereIn('provider_id', [self::ATB, self::SILPO, self::TAVRIA])
+        $providers = Provider::query()
+            ->whereIn('slug', self::PRICE_PROVIDERS)
+            ->get()
+            ->keyBy('slug');
+
+        $pricesByProvider = Price::query()
+            ->where('product_id', $product->id)
+            ->whereIn('provider_id', $providers->pluck('id'))
             ->orderByDesc('recorded_on')
             ->get()
             ->groupBy('provider_id');
 
+        $fallbackNames = [
+            'atb' => 'АТБ',
+            'silpo' => 'Сільпо',
+            'tavriav' => 'Таврия',
+        ];
+
+        $stores = collect(self::PRICE_PROVIDERS)->map(function (string $slug) use (
+            $fallbackNames,
+            $providers,
+            $pricesByProvider,
+        ): array {
+            $provider = $providers->get($slug);
+            $prices = $provider ? $pricesByProvider->get($provider->id, collect()) : collect();
+
+            return [
+                'slug' => $slug,
+                'name' => $provider?->name ?? $fallbackNames[$slug],
+                'latest' => $prices->first(),
+            ];
+        });
+
         return view('products.show', [
-            'product'      => $product,
-            'prices'       => $pricesByProvider->get(self::ATB, collect()),
-            'silpoPrices'  => $pricesByProvider->get(self::SILPO, collect()),
-            'tavriaPrices' => $pricesByProvider->get(self::TAVRIA, collect()),
+            'product' => $product,
+            'stores' => $stores,
         ]);
+    }
+
+    public function history(Product $product, string $providerSlug): View
+    {
+        abort_unless(in_array($providerSlug, self::PRICE_PROVIDERS, true), 404);
+
+        $provider = Provider::query()
+            ->where('slug', $providerSlug)
+            ->firstOrFail();
+
+        $prices = Price::query()
+            ->where('product_id', $product->id)
+            ->where('provider_id', $provider->id)
+            ->orderByDesc('recorded_on')
+            ->get();
+
+        $externalUrl = match ($providerSlug) {
+            'atb' => $product->url,
+            'silpo' => $product->silpo_url
+                ? 'https://silpo.ua/product/' . ltrim($product->silpo_url, '/')
+                : null,
+            'tavriav' => $product->tavriav_url
+                ? 'https://www.tavriav.ua/p/' . ltrim($product->tavriav_url, '/')
+                : null,
+        };
+
+        return view('products.history', compact('product', 'provider', 'prices', 'externalUrl'));
     }
 }
