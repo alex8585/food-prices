@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Price;
 use App\Models\Product;
+use App\Models\Provider;
 use App\Services\Parsers\TavriaParser;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
@@ -19,16 +20,25 @@ class ParseTavriaPrices extends Command
 
     public function handle(TavriaParser $parser): int
     {
-        $providerId = 3;
+        $providerId = Provider::query()
+            ->where('slug', 'tavriav')
+            ->value('id');
+
+        if ($providerId === null) {
+            $this->error('Tavria provider (slug: tavriav) was not found.');
+
+            return self::FAILURE;
+        }
+
         $today = now()->toDateString();
 
         $products = Product::query()
             ->whereNotNull('tavriav_url')
-            ->where('tavriav_url', '!=', '')
+            ->whereRaw("TRIM(tavriav_url) != ''")
             ->orderBy('id')
             ->get();
 
-        $this->info("Found {$products->count()} products with Tavria URLs.");
+        $this->info("Found {$products->count()} products with Tavria slugs.");
 
         $created = 0;
         $updated = 0;
@@ -37,7 +47,7 @@ class ParseTavriaPrices extends Command
 
         foreach ($products as $product) {
             try {
-                $url = $this->base_url . ltrim($product->tavriav_url, '/');
+                $url = $this->base_url . trim(trim($product->tavriav_url), "/");
 
                 $response = Http::withHeaders(
                     config('providers.http.headers', [])

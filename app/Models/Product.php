@@ -19,6 +19,8 @@ class Product extends Model
         'image_url',
         'brand',
         'unit',
+        'silpo_url',
+        'tavriav_url',
     ];
 
     public function provider(): BelongsTo
