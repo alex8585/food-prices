@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Filament\Resources\Users\Tables;
+
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+
+class UsersTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('name')
+                    ->label('Имя')
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('email')
+                    ->label('Логин')
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('created_at')
+                    ->label('Создан')
+                    ->dateTime()
+                    ->sortable(),
+            ])
+            ->recordActions([])
+            ->toolbarActions([]);
+    }
+}
