@@ -3,19 +3,23 @@
 namespace App\Services;
 
 use App\Models\Category;
-use App\Models\Price;
 use App\Models\Product;
 use App\Models\Provider;
 use Illuminate\Support\Facades\DB;
 
 class PriceImporter
 {
+    public function __construct(private readonly PriceRecorder $recorder)
+    {
+    }
+
     public function import(Provider $provider, Category $category, array $items): array
     {
         $today = now()->toDateString();
 
         $created = 0;
         $updated = 0;
+        $unchanged = 0;
 
         DB::transaction(function () use (
             $provider,
@@ -23,7 +27,8 @@ class PriceImporter
             $items,
             $today,
             &$created,
-            &$updated
+            &$updated,
+            &$unchanged
         ) {
             foreach ($items as $item) {
                 Product::updateOrCreate(
@@ -41,28 +46,22 @@ class PriceImporter
                     ]
                 );
 
-                $price = Price::firstOrNew([
-                    'product_id' => Product::where('provider_id', $provider->id)
-                        ->where('external_id', $item['external_id'])
-                        ->value('id'),
-                    'provider_id' => $provider->id,
-                    'recorded_on' => $today,
-                ]);
+                $productId = (int) Product::where('provider_id', $provider->id)
+                    ->where('external_id', $item['external_id'])
+                    ->value('id');
 
-                $isNew = ! $price->exists;
-
-                $price->fill([
+                $result = $this->recorder->record($productId, (int) $provider->id, $today, [
                     'price' => $item['price'],
                     'old_price' => $item['old_price'],
                     'discount_percent' => $item['discount_percent'],
                 ]);
 
-                if ($isNew) {
-                    $price->save();
+                if ($result === 'created') {
                     $created++;
-                } elseif ($price->isDirty()) {
-                    $price->save();
+                } elseif ($result === 'updated') {
                     $updated++;
+                } else {
+                    $unchanged++;
                 }
             }
         });
@@ -70,6 +69,7 @@ class PriceImporter
         return [
             'created' => $created,
             'updated' => $updated,
+            'unchanged' => $unchanged,
         ];
     }
 }

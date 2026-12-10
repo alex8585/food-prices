@@ -2,10 +2,10 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Price;
 use App\Models\Product;
 use App\Models\Provider;
 use App\Services\Parsers\TavriaParser;
+use App\Services\PriceRecorder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -18,7 +18,7 @@ class ParseTavriaPrices extends Command
 
     protected $base_url = 'https://www.tavriav.ua/p/';
 
-    public function handle(TavriaParser $parser): int
+    public function handle(TavriaParser $parser, PriceRecorder $recorder): int
     {
         $providerId = Provider::query()
             ->where('slug', 'tavriav')
@@ -42,6 +42,7 @@ class ParseTavriaPrices extends Command
 
         $created = 0;
         $updated = 0;
+        $unchanged = 0;
         $skipped = 0;
         $failed = 0;
 
@@ -76,23 +77,18 @@ class ParseTavriaPrices extends Command
                     continue;
                 }
 
-                $price = Price::updateOrCreate(
-                    [
-                        'product_id' => $product->id,
-                        'provider_id' => $providerId,
-                        'recorded_on' => $today,
-                    ],
-                    [
-                        'price' => $item['price'],
-                        'old_price' => $item['old_price'],
-                        'discount_percent' => $item['discount_percent'],
-                    ]
-                );
+                $result = $recorder->record($product->id, (int) $providerId, $today, [
+                    'price' => $item['price'],
+                    'old_price' => $item['old_price'],
+                    'discount_percent' => $item['discount_percent'],
+                ]);
 
-                if ($price->wasRecentlyCreated) {
+                if ($result === 'created') {
                     $created++;
-                } else {
+                } elseif ($result === 'updated') {
                     $updated++;
+                } else {
+                    $unchanged++;
                 }
 
                 $message = "{$product->name}: {$item['price']} UAH";
@@ -114,6 +110,7 @@ class ParseTavriaPrices extends Command
 
         $this->info("Created: {$created}");
         $this->info("Updated: {$updated}");
+        $this->info("Unchanged: {$unchanged}");
         $this->info("Skipped: {$skipped}");
         $this->info("Failed: {$failed}");
 

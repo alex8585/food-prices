@@ -2,9 +2,9 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Price;
 use App\Models\Product;
 use App\Services\Parsers\SilpoParser;
+use App\Services\PriceRecorder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -17,7 +17,7 @@ class ParseSilpoPrices extends Command
 
     protected $base_url = 'https://sf-ecom-api.silpo.ua/v1/uk/branches/00000000-0000-0000-0000-000000000000/products/';
 
-    public function handle(SilpoParser $parser): int
+    public function handle(SilpoParser $parser, PriceRecorder $recorder): int
     {
         $providerId = 2;
         $today = now()->toDateString();
@@ -32,6 +32,7 @@ class ParseSilpoPrices extends Command
 
         $created = 0;
         $updated = 0;
+        $unchanged = 0;
         $skipped = 0;
         $failed = 0;
 
@@ -72,23 +73,18 @@ class ParseSilpoPrices extends Command
                     continue;
                 }
 
-                $price = Price::updateOrCreate(
-                    [
-                        'product_id' => $product->id,
-                        'provider_id' => $providerId,
-                        'recorded_on' => $today,
-                    ],
-                    [
-                        'price' => $item['price'],
-                        'old_price' => $item['old_price'],
-                        'discount_percent' => $item['discount_percent'],
-                    ]
-                );
+                $result = $recorder->record($product->id, $providerId, $today, [
+                    'price' => $item['price'],
+                    'old_price' => $item['old_price'],
+                    'discount_percent' => $item['discount_percent'],
+                ]);
 
-                if ($price->wasRecentlyCreated) {
+                if ($result === 'created') {
                     $created++;
-                } else {
+                } elseif ($result === 'updated') {
                     $updated++;
+                } else {
+                    $unchanged++;
                 }
 
                 $message = "{$product->name}: {$item['price']} UAH";
@@ -110,6 +106,7 @@ class ParseSilpoPrices extends Command
 
         $this->info("Created: {$created}");
         $this->info("Updated: {$updated}");
+        $this->info("Unchanged: {$unchanged}");
         $this->info("Skipped: {$skipped}");
         $this->info("Failed: {$failed}");
 

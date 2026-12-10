@@ -57,6 +57,7 @@ class ParseAtbProducts extends Command
         $stats = [
             'inserted' => 0,
             'updated' => 0,
+            'unchanged' => 0,
             'failed' => 0,
         ];
 
@@ -97,6 +98,7 @@ class ParseAtbProducts extends Command
 
                 $stats['inserted'] += $result['created'];
                 $stats['updated'] += $result['updated'];
+                $stats['unchanged'] += $result['unchanged'];
             } catch (Throwable $e) {
                 $stats['failed']++;
 
@@ -113,7 +115,7 @@ class ParseAtbProducts extends Command
 
         $this->newLine(2);
 
-        $total = $stats['inserted'] + $stats['updated'];
+        $total = $stats['inserted'] + $stats['updated'] + $stats['unchanged'];
 
         $this->components->info('ATB product parsing completed');
 
@@ -122,6 +124,7 @@ class ParseAtbProducts extends Command
             [
                 ['INSERT (new prices)', $stats['inserted']],
                 ['UPDATE (changed prices)', $stats['updated']],
+                ['UNCHANGED (not saved)', $stats['unchanged']],
                 ['FAILED', $stats['failed']],
                 ['TOTAL imported', $total],
             ]

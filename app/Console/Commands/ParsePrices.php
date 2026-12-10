@@ -57,7 +57,7 @@ class ParsePrices extends Command
 
         $stats = $this->parseCategory($provider, $category, $parser, $importer);
 
-        $total = $stats['inserted'] + $stats['updated'];
+        $total = $stats['inserted'] + $stats['updated'] + $stats['unchanged'];
 
         $this->newLine();
         $this->components->info("Price import completed: {$category->slug}");
@@ -67,6 +67,7 @@ class ParsePrices extends Command
             [
                 ['INSERT (new prices)', $stats['inserted']],
                 ['UPDATE (changed prices)', $stats['updated']],
+                ['UNCHANGED (not saved)', $stats['unchanged']],
                 ['TOTAL', $total],
             ]
         );
@@ -85,6 +86,7 @@ class ParsePrices extends Command
         $stats = [
             'inserted' => 0,
             'updated' => 0,
+            'unchanged' => 0,
         ];
 
         for ($page = 1; $page <= (int) $this->option('max-pages'); $page++) {
@@ -116,6 +118,7 @@ class ParsePrices extends Command
 
             $stats['inserted'] += $result['created'];
             $stats['updated'] += $result['updated'];
+            $stats['unchanged'] += $result['unchanged'];
 
             sleep((int) $this->option('delay'));
         }
