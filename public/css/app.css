@@ -315,12 +315,12 @@ a.page-link:hover {
 .store-cards {
     display: grid;
     grid-template-columns: repeat(3, minmax(280px, 1fr));
-    gap: 0;
+    gap: 5px;
     margin-top: 24px;
     overflow-x: auto;
     border: 1px solid var(--border);
     border-radius: 12px;
-    background: var(--surface);
+    background: var(--border);
 }
 
 .store-card {
@@ -331,10 +331,6 @@ a.page-link:hover {
     padding: 24px;
     border: 0;
     background: var(--surface);
-}
-
-.store-card + .store-card {
-    border-left: 1px solid var(--border);
 }
 
 .store-card h2 {
@@ -367,8 +363,28 @@ a.page-link:hover {
     align-items: center;
     justify-content: space-between;
     margin-top: auto;
-    padding-top: 16px;
-    border-top: 1px solid var(--border);
+    padding: 8px 16px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
     font-weight: 600;
+}
+
+.history-link:hover {
+    color: #fff;
+    text-decoration: none;
+    opacity: .9;
+}
+
+.store-external-link {
+    align-self: flex-start;
+    margin-top: 12px;
+}
+
+.store-card .history-link,
+.store-card .store-external-link {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 42px;
 }
 

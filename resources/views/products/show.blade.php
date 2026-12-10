@@ -3,7 +3,6 @@
 @section('title', $product->name)
 
 @section('content')
-    <a class="back" href="{{ route('products.index') }}">← Все товары</a>
 
     <div class="product">
         @if ($product->image_url)
@@ -16,40 +15,12 @@
             <h1>{{ $product->name }}</h1>
 
             <dl>
-                <dt>Магазин</dt>
-                <dd>{{ $product->provider->name }}</dd>
 
                 <dt>Категория</dt>
                 <dd>{{ $product->category?->name ?? '—' }}</dd>
 
-                @if ($stores->first()['latest'])
-                    @php($latest = $stores->first()['latest'])
-                    <dt>Текущая цена</dt>
-                    <dd class="price">
-                        {{ number_format((float) $latest->price, 2, ',', ' ') }} грн{{ $product->unit }}
-                    </dd>
-                @endif
-            </dl>
+           </dl>
 
-            <div class="product-buttons">
-                @if ($product->url)
-                    <a class="button" href="{{ $product->url }}" target="_blank" rel="noopener">
-                        Открыть в магазине АТБ
-                    </a>
-                @endif
-
-                @if ($product->silpo_url)
-                    <a class="button" href="https://silpo.ua/product/{{ $product->silpo_url }}" target="_blank" rel="noopener">
-                        Открыть в магазине Сильпо
-                    </a>
-                @endif
-
-                @if ($product->tavriav_url)
-                    <a class="button" href="https://www.tavriav.ua/p/{{ $product->tavriav_url }}" target="_blank" rel="noopener">
-                        Открыть в магазине Таврия
-                    </a>
-                @endif
-            </div>
         </div>
     </div>
 
@@ -61,7 +32,7 @@
 
                 <div class="store-current-price">
                     @if ($latest)
-                        {{ number_format((float) $latest->price, 2, ',', ' ') }} грн{{ $product->unit }}
+                        {{ $store['display_price'] }} грн{{ $product->unit }}
                     @else
                         <span class="muted">Нет цены</span>
                     @endif
@@ -79,8 +50,22 @@
                 </div>
 
                 <a class="history-link" href="{{ route('products.history', [$product, $store['slug']]) }}" target="_blank" rel="noopener">
-                    История цен <span aria-hidden="true">→</span>
+                    История цен ({{ $store['prices_count'] }})
                 </a>
+
+                @if ($store['slug'] === 'atb' && $product->url)
+                    <a class="button store-external-link" href="{{ $product->url }}" target="_blank" rel="noopener">
+                        Показать в магазине
+                    </a>
+                @elseif ($store['slug'] === 'silpo' && $product->silpo_url)
+                    <a class="button store-external-link" href="https://silpo.ua/product/{{ $product->silpo_url }}" target="_blank" rel="noopener">
+                        Показать в магазине
+                    </a>
+                @elseif ($store['slug'] === 'tavriav' && $product->tavriav_url)
+                    <a class="button store-external-link" href="https://www.tavriav.ua/p/{{ $product->tavriav_url }}" target="_blank" rel="noopener">
+                        Показать в магазине
+                    </a>
+                @endif
             </article>
         @endforeach
     </section>

@@ -100,6 +100,7 @@ class ProductController extends Controller
             $fallbackNames,
             $providers,
             $pricesByProvider,
+            $product,
         ): array {
             $provider = $providers->get($slug);
             $prices = $provider ? $pricesByProvider->get($provider->id, collect()) : collect();
@@ -108,6 +109,8 @@ class ProductController extends Controller
                 'slug' => $slug,
                 'name' => $provider?->name ?? $fallbackNames[$slug],
                 'latest' => $prices->first(),
+                'prices_count' => $prices->count(),
+                'display_price' => $this->formatStorePrice($prices->first(), $slug, $product),
             ];
         });
 
@@ -115,6 +118,27 @@ class ProductController extends Controller
             'product' => $product,
             'stores' => $stores,
         ]);
+    }
+
+    private function formatStorePrice(?Price $price, string $providerSlug, Product $product): ?string
+    {
+        if ($price === null) {
+            return null;
+        }
+
+        $amount = (float) $price->price;
+
+        $productName = mb_strtolower($product->name);
+
+        if ($providerSlug === 'tavriav' && (
+            str_contains($productName, 'банан')
+            || str_contains($productName, 'крупа 1 кг розумний вибір гречана')
+            || str_contains($productName, 'картопля')
+        )) {
+            $amount *= 10;
+        }
+
+        return number_format($amount, 2, ',', ' ');
     }
 
     public function history(Product $product, string $providerSlug): View

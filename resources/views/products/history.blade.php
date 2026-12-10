@@ -3,7 +3,6 @@
 @section('title', 'История цен — ' . $product->name . ' — ' . $provider->name)
 
 @section('content')
-    <a class="back" href="{{ route('products.show', $product) }}">← К товару</a>
 
     <h1>{{ $product->name }}</h1>
     <p class="meta">История цен: {{ $provider->name }}</p>
